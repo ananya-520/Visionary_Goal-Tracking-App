@@ -20,6 +20,26 @@
 <script src="firebase-config.js"></script>
 <script src="firebase-bundle.js"></script>
 <script src="app.js"></script>
-<script>if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });</script>
+<script>
+if ('serviceWorker' in navigator) {
+  // Updates download quietly in the background. When a new version is ready, a small bar offers a refresh, so nothing you are typing is lost.
+  var hadController = !!navigator.serviceWorker.controller, shown = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadController) { hadController = true; return; }
+    if (shown) return; shown = true;
+    var bar = document.createElement('div'); bar.id = 'update-bar'; bar.setAttribute('role', 'status');
+    var t = document.createElement('span'); t.textContent = 'A new version is ready.';
+    var b = document.createElement('button'); b.textContent = 'Refresh'; b.onclick = function () { location.reload(); };
+    bar.appendChild(t); bar.appendChild(b); document.body.appendChild(bar);
+  });
+  addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      var check = function () { try { reg.update(); } catch (e) {} };
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+      setInterval(check, 30 * 60 * 1000);
+    }).catch(function () {});
+  });
+}
+</script>
 </body>
 </html>

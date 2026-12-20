@@ -2,13 +2,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Only you, signed in with your verified email, can read or write your own data.
-    // Replace YOUR_EMAIL@gmail.com with the email you sign in with (keep the quotes).
+    // OPEN SIGN-UP, PRIVATE DATA. Anyone with a verified Google account can sign in and gets their own
+    // empty space at users/<their own id>. Each person can only ever read or write their own space,
+    // never anyone else's. No email list to maintain.
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null
         && request.auth.uid == uid
-        && request.auth.token.email_verified == true
-        && request.auth.token.email == 'YOUR_EMAIL@gmail.com';
+        && request.auth.token.email_verified == true;
     }
 
     // Everything else is closed.
@@ -17,3 +17,7 @@ service cloud.firestore {
     }
   }
 }
+
+// OPTIONAL, to limit who can join: add a list of allowed emails and require it in the rule above,
+//   function invited() { return request.auth.token.email in ['a@gmail.com','b@gmail.com']; }
+//   ... && invited();

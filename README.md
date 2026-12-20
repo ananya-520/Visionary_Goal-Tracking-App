@@ -11,7 +11,7 @@ You will do five things, about 20 minutes in total.
 1. Go to https://console.firebase.google.com and choose **Add project**. Name it anything. You can turn Google Analytics off.
 2. **Build, Authentication, Get started, Sign-in method.** Switch on **Google** and choose your email as the support email.
 3. **Build, Firestore Database, Create database.** Choose **production mode** and the region closest to you. You cannot change the region later.
-4. In Firestore open the **Rules** tab. Replace everything with the contents of `firestore.rules` from this folder. Change `YOUR_EMAIL@gmail.com` to the email you sign in with, then press **Publish**.
+4. In Firestore open the **Rules** tab. Replace everything with the contents of `firestore.rules` from this folder, then press **Publish**. This lets anyone with a Google account sign up, and each person can only ever see their own data.
 
 ## 2. Connect this site to your project
 
@@ -45,13 +45,13 @@ In Firebase: **Authentication, Settings, Authorized domains, Add domain**. Add `
 | --- | --- |
 | "One more step" | `firebase-config.js` still has the `PASTE_` values. Fill it in and commit. |
 | "This site's address is not authorised" | Add `YOUR-USERNAME.github.io` under Authorized domains (step 4). |
-| "This account can't open the data" | The rules are not published, or the email in them is not the one you signed in with. |
+| "This account can't open the data" | The rules are not published yet (step 4 of Firebase setup). |
 | Google sign-in does not open on an iPhone home-screen app | In Firebase, switch on **Email/Password** sign-in, add yourself under **Authentication, Users, Add user**, and sign in with email. The app sends one verification email the first time. |
 | An old version after an update | Close the app fully and open it again. The new files load on the second open. |
 
 ## Privacy, plainly
 
-- Your data is stored in Google's Firestore, encrypted at rest, under `users/<your id>/`. The rules above allow only your verified email to read or write it. Google runs the service and can technically access its infrastructure, as with any cloud provider.
+- Your data is stored in Google's Firestore, encrypted at rest, under `users/<your id>/`. The rules allow each signed-in person to read and write only their own space. As the project owner you can technically view everyone's data in the Firebase console, so tell friends that. Free quota is shared by all users. Google runs the service and can technically access its infrastructure, as with any cloud provider.
 - The picture file names in `img/` are generic scene pictures included with the app. They contain no text about you.
 - There is no AI feature on this site, and nothing is sent anywhere except to your Firebase project and Google sign-in.
 - Keep your repository free of personal files. Do not add your backup file to it.
@@ -63,3 +63,9 @@ When there is a new version, replace every file **except** `firebase-config.js`,
 ## Free limits
 
 The free Firebase plan allows far more than one person uses: 1 GB of storage, 50,000 reads and 20,000 writes a day.
+
+Replace every file in the site folder except `firebase-config.js`. Your data lives in Firebase, not in these files, so updates never touch it. Open apps download the update in the background and show a "New version is ready" bar with a Refresh button.
+
+## Friends
+
+Share the site address. Each friend signs in with their own Google account and starts with a fresh, empty app. Their name defaults to "bbg" and can be changed in Settings.

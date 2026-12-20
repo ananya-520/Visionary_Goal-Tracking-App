@@ -405,7 +405,7 @@
   ];
   const AREA_HABIT_ICON = { health: 'activity', mental: 'leaf', education: 'book', career: 'cpu', finance: 'wallet', relationships: 'users', lifestyle: 'globe' };
   SB.MASTERS_EXTRA = '';
-  SB.DEFAULTS = { name: 'there', targetKg: null };
+  SB.DEFAULTS = { name: 'bbg', targetKg: null };
   SB.NO_AUTOSEED = true;
   SB.SEED = { vision: '', areas, goals: [], tasks: [], habits: [], learning: [], bucket: [], events: [], postcards: {}, pins: [] };
   SB.habitIcon = h => AREA_HABIT_ICON[h.area] || 'check-circle';
@@ -1159,6 +1159,13 @@
     const loading = new Map();          // col -> promise of the first read
     let lastErr = null;
 
+    const sameVal = (a, b) => {
+      if (a === b) return true;
+      if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
+      const ka = Object.keys(a), kb = Object.keys(b); if (ka.length !== kb.length) return false;
+      return ka.every(k => sameVal(a[k], b[k]));
+    };
+    const sameMap = (a, b) => a.size === b.size && [...a].every(([id, body]) => b.has(id) && sameVal(body, b.get(id)));
     const colMap = col => { if (!cache.has(col)) cache.set(col, new Map()); return cache.get(col); };
     const ref = col => db.doc('data/users/' + userId + '/app').collection(col);
     const items = col => [...colMap(col).entries()].map(([id, body]) => ({ id, ...body }));
@@ -1211,10 +1218,15 @@
         listeners.get(col).add(cb);
         Promise.resolve().then(() => { if (listeners.get(col).has(cb)) cb(items(col)); });
         if (cloud && !dbSubs.has(col)) {
+          let firstSnap = true;
           const off = ref(col).onSnapshot(snap => {
-            const m = colMap(col); m.clear();
-            fromSnap(snap).forEach(([id, body]) => m.set(id, body));
+            // A save comes back as two echoes (queued on this device, then confirmed by the server). Repaint only when something really changed.
+            const next = new Map(fromSnap(snap)), prev = colMap(col), wasConfirmed = !!confirmed.get(col);
             if (!snap.metadata.fromCache) confirmed.set(col, true);
+            const changed = firstSnap || (!wasConfirmed && confirmed.get(col)) || !sameMap(prev, next);
+            firstSnap = false;
+            if (!changed) return;
+            prev.clear(); next.forEach((body, id) => prev.set(id, body));
             notify(col);
           }, e => { lastErr = e; });
           dbSubs.set(col, off);
@@ -1477,7 +1489,7 @@
 
   app.today = () => SB.localToday();
   app.cfg = () => Object.assign(
-    { name: 'there', buddyName: 'Bolt', buddyFreq: 'always', intensity: 'medium', voice: 'mix', classTime: '08:00', bucketSaved: 0, vision: '', postcards: {} },
+    { name: (SB.DEFAULTS && SB.DEFAULTS.name) || 'there', buddyName: 'Bolt', buddyFreq: 'always', intensity: 'medium', voice: 'mix', classTime: '08:00', bucketSaved: 0, vision: '', postcards: {} },
     app.S.settings.find(s => s.id === 'main') || {});
   app.saveCfg = patch => app.put('settings', 'main', { ...(app.S.settings.find(s => s.id === 'main') || {}), ...patch });
 
@@ -1500,12 +1512,17 @@
     return a.tagName === 'INPUT' && !['range', 'checkbox', 'button', 'radio', 'file'].includes(a.type);
   }
 
+  let lastPaintKey = null;
   function paint() {
     const el = host(); if (!el) return;
     const y = window.scrollY;
     const view = SB.views[app.route] || SB.views.home;
     let node;
     try { node = view(); } catch (e) { console.error(e); node = h('div', { class: 'card' }, h('h3', {}, 'Something went sideways'), h('p', {}, 'Your data is safe. Try another tab and come back.')); }
+    // The fade-in belongs to moving between pages, not to every repaint after a save, or the page flickers.
+    const key = app.route + ':' + JSON.stringify(app.params || {});
+    if (node.classList && node.classList.contains('view') && key !== lastPaintKey) node.classList.add('enter');
+    lastPaintKey = key;
     el.replaceChildren(node);
     window.scrollTo(0, y);
     paintNav(); paintBanner();
@@ -3904,8 +3921,8 @@
     if (document.getElementById('denied')) return;
     document.body.appendChild(h('div', { id: 'denied', class: 'gate gate-overlay' }, h('div', { class: 'gate-card' }, SB.ui.robot('nudge', 92),
       h('h1', {}, "This account can't open the data"),
-      h('p', {}, web.user && web.user.email ? `${web.user.email} is not allowed by your Firebase security rules.` : 'Firebase refused access.'),
-      h('p', { class: 'sub' }, 'Check that the rules from the README are published and that the email in them is the one you signed in with. Nothing was lost.'),
+      h('p', {}, web.user && web.user.email ? `${web.user.email} could not open its data. The Firebase rules may not be published yet.` : 'Firebase refused access.'),
+      h('p', { class: 'sub' }, 'If you run this app, check that the rules from the README are published in Firebase. Nothing was lost.'),
       h('button', { class: 'btn pink', onclick: web.signOut }, 'Sign out and try another account'))));
   };
 
